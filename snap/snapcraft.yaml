@@ -1,0 +1,98 @@
+name: lantern-agent
+base: core24
+adopt-info: agent
+title: Lantern box agent
+summary: Sets up a Lantern box by itself and holds its identity
+description: |
+  The agent for the Lantern box, the appliance that runs LanternHome and the
+  LanternSecurity bridge. It holds the box's own key and signs the apps'
+  check-ins, gets the box online (Ethernet, or a setup Wi-Fi with a captive
+  portal for picking your home Wi-Fi), and does the local reset (power-cycle
+  the box three times within two minutes of starting).
+
+  Only useful on a Lantern box image; the apps work without it anywhere else.
+
+  Options:
+    sudo snap set lantern-agent setup-addr=0.0.0.0:8081   # LAN setup page ("off" turns it off)
+    sudo snap set lantern-agent cloud=https://app.lanternhome.net
+    sudo snap set lantern-agent wifi=off                  # Ethernet only
+# grade is set by the agent part: stable for release tags, devel otherwise.
+confinement: strict
+
+platforms:
+  amd64:
+  arm64:
+
+apps:
+  lantern-agent:
+    command: bin/launch
+    daemon: simple
+    restart-condition: always
+    restart-delay: 3s
+    # network-manager: Wi-Fi scan, join and the setup access point (via nmcli over D-Bus).
+    # network-control: its DHCP server binds to the access point's interface.
+    # snapd-control: the app's software updates (update or go back for lantern-home, -agent, -bridge only).
+    plugs: [network, network-bind, network-observe, network-manager, network-control, hardware-observe, snapd-control]
+  nmcli:
+    # For support: sudo lantern-agent.nmcli device (and the CI's check that nmcli's libraries are all here).
+    command: usr/bin/nmcli
+    plugs: [network-manager]
+  version:
+    command: bin/lantern-agent -version
+
+slots:
+  # The apps' socket ($SNAP_COMMON/run/agent.sock). lantern-home and lantern-bridge
+  # plug it at $SNAP_DATA/agent; same-publisher content connections auto-connect.
+  lantern-agent:
+    interface: content
+    content: lantern-agent-socket
+    write: [$SNAP_COMMON/run]
+
+parts:
+  agent:
+    plugin: nil
+    source: .
+    build-snaps: [go/1.24/stable]
+    build-packages: [git]
+    override-pull: |
+      craftctl default
+      tag="$(git describe --tags --exact-match 2>/dev/null || true)"
+      if [ -n "$tag" ]; then
+        craftctl set version="${tag#v}"
+        craftctl set grade=stable
+      else
+        craftctl set version="$(git describe --tags --always 2>/dev/null | sed 's/^v//' || echo 0.1.0)"
+        craftctl set grade=devel
+      fi
+    override-build: |
+      v="$(craftctl get version)"
+      CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$v" -o "$CRAFT_PART_INSTALL/bin/lantern-agent" ./cmd/lantern-agent
+  nmcli:
+    # nmcli only; NetworkManager itself is the network-manager snap.
+    plugin: nil
+    stage-packages: [network-manager]
+    prime:
+      - usr/bin/nmcli
+      - usr/lib/*/libnm.so*
+      - usr/lib/*/libjansson.so*
+      - usr/lib/*/libreadline.so*
+      - usr/lib/*/libgio-2.0.so*
+      - usr/lib/*/libgobject-2.0.so*
+      - usr/lib/*/libglib-2.0.so*
+      - usr/lib/*/libgmodule-2.0.so*
+      - usr/lib/*/libmount.so*
+      - usr/lib/*/libblkid.so*
+      - usr/lib/*/libselinux.so*
+      - usr/lib/*/libpcre2-8.so*
+      - usr/lib/*/libffi.so*
+      - usr/lib/*/libudev.so*
+      - usr/lib/*/libtinfo.so*
+  launch:
+    plugin: dump
+    source: snap/agent/local
+    organize:
+      launch: bin/launch
+
+environment:
+  LD_LIBRARY_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR
+  PATH: $SNAP/bin:$SNAP/usr/bin:$PATH

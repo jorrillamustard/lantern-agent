@@ -1,0 +1,5 @@
+#!/bin/sh
+# A new revision that can't run is rolled back by snapd.
+set -e
+"$SNAP/bin/lantern-agent" -version
+"$SNAP/usr/bin/nmcli" --version >/dev/null

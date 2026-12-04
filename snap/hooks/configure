@@ -1,0 +1,24 @@
+#!/bin/sh
+# Check `snap set` values, then restart the agent to apply them.
+set -e
+setup="$(snapctl get setup-addr)"
+if [ -n "$setup" ] && [ "$setup" != off ] && ! echo "$setup" | grep -Eq '^[][0-9A-Fa-f.:]*:[0-9]{1,5}$'; then
+	echo "setup-addr must be host:port, e.g. 0.0.0.0:8081 or off" >&2
+	exit 1
+fi
+cloud="$(snapctl get cloud)"
+if [ -n "$cloud" ] && ! echo "$cloud" | grep -Eq '^https?://[A-Za-z0-9.-]+(:[0-9]+)?/?$'; then
+	echo "cloud must be LanternHome's URL, e.g. https://app.lanternhome.net" >&2
+	exit 1
+fi
+wifi="$(snapctl get wifi)"
+if [ -n "$wifi" ] && [ "$wifi" != on ] && [ "$wifi" != off ]; then
+	echo "wifi must be on or off" >&2
+	exit 1
+fi
+setup_wifi="$(snapctl get setup-wifi)"
+if [ -n "$setup_wifi" ] && [ "$setup_wifi" != open ] && [ "$setup_wifi" != secured ]; then
+	echo "setup-wifi must be open (no password until claimed) or secured (the card's password)" >&2
+	exit 1
+fi
+snapctl restart lantern-agent || true

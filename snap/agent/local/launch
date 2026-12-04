@@ -1,0 +1,21 @@
+#!/bin/sh
+# Start the agent with snap options. State and the apps' socket live in
+# $SNAP_COMMON (kept across refreshes); the key in $SNAP_SAVE_DATA (kept across
+# a factory reset from recovery mode, so the box keeps its ID and its card).
+set -e
+setup="$(snapctl get setup-addr)"
+cloud="$(snapctl get cloud)"
+wifi="$(snapctl get wifi)"
+model="$(snapctl get model)"
+setup_wifi="$(snapctl get setup-wifi)"
+# Unset: the default. "off": no LAN setup page.
+case "$setup" in
+	"") setup=0.0.0.0:8081 ;;
+	off) setup= ;;
+esac
+exec "$SNAP/bin/lantern-agent" -data "$SNAP_COMMON" \
+	-setup-addr "$setup" \
+	-cloud "${cloud:-https://app.lanternhome.net}" \
+	-model "$model" \
+	-wifi="$([ "$wifi" = off ] && echo false || echo true)" \
+	-open-setup-wifi="$([ "$setup_wifi" = secured ] && echo false || echo true)"
