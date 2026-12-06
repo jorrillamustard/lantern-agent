@@ -28,7 +28,6 @@ type Agent struct {
 	Model    string
 	PiSerial string
 	Migrator *Migrator // moves to or from this box (migrate.go); nil: off
-	Snapd    *Snapd    // the box's snaps: list, update, go back (snaps.go); nil: off
 }
 
 var crock = base32.NewEncoding("0123456789ABCDEFGHJKMNPQRSTVWXYZ").WithPadding(base32.NoPadding)
@@ -81,9 +80,6 @@ func (a *Agent) SocketHandler() http.Handler {
 	})
 	if a.Migrator != nil {
 		a.Migrator.handle(mux)
-	}
-	if a.Snapd != nil {
-		a.handleSnaps(mux)
 	}
 	return mux
 }

@@ -31,8 +31,8 @@ apps:
     restart-delay: 3s
     # network-manager: Wi-Fi scan, join and the setup access point (via nmcli over D-Bus).
     # network-control: its DHCP server binds to the access point's interface.
-    # snapd-control: the app's software updates (update or go back for lantern-home, -agent, -bridge only).
-    plugs: [network, network-bind, network-observe, network-manager, network-control, hardware-observe, snapd-control]
+    # Updates: snapd's own auto-refresh, in the window the box gadget sets (no snapd-control).
+    plugs: [network, network-bind, network-observe, network-manager, network-control, hardware-observe]
   nmcli:
     # For support: sudo lantern-agent.nmcli device (and the CI's check that nmcli's libraries are all here).
     command: usr/bin/nmcli

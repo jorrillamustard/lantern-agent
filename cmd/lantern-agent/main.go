@@ -133,7 +133,6 @@ func run(log *slog.Logger, dataDir, socket, setupAddr, cloud, model string, wifi
 	}
 	setup.OnMigration = mover.Observe
 	a.Migrator = mover
-	a.Snapd = &agent.Snapd{}
 	go mover.Run(ctx)
 	go setup.Run(ctx, func() bool { return a.Net == nil || a.Net.Status().Online })
 

@@ -15,8 +15,6 @@ happen in a private repository; this tree is exported from it as-is.
   the owner pick their Wi-Fi, joins it, and takes the access point down.
 - **Box identity.** Holds the box's Ed25519 key and signs the other apps' check-ins, so the box
   can be claimed into a home without anyone typing a code on it.
-- **Box software updates.** Lets the owner update the box's own snaps from the app, or go back to
-  the previous revision if an update breaks something.
 - **Local reset** (power-cycle three times within two minutes of starting) and moving a hub's data
   to a new box.
 
@@ -31,29 +29,15 @@ The other apps reach the agent on a Unix socket shared through a content interfa
 | `network-control` | DHCP server for the setup access point, bound to that interface only (`SO_BINDTODEVICE`); bringing it down after setup | `internal/agent/dhcp.go` |
 | `network-observe` | Interface and link state, to skip the access point when the box is already online | `internal/agent/network.go` |
 | `hardware-observe` | The Pi's serial number, for device registration and support | `internal/identity/identity.go` (`PiSerial`, reads `/sys/firmware/devicetree/base/serial-number`) |
-| `snapd-control` | Update or revert the box's own snaps (below) | `internal/agent/snaps.go` |
 | `network`, `network-bind` | Talking to LanternHome; the LAN setup page (`:8081`) | |
 
-### snapd-control scope
-
-All snapd calls are in `internal/agent/snaps.go`, over `/run/snapd.socket`:
-
-- `GET /v2/snaps?snaps=lantern-home,lantern-agent,lantern-bridge`: what each of those runs.
-- `GET /v2/find?select=refresh`: pending refreshes, of which only those three names are kept.
-- `POST /v2/snaps/{name}` with `action: refresh` (optional `channel`) or `action: revert`
-  (optional `revision`), only when `{name}` is in `BoxSnaps`
-  (`lantern-home`, `lantern-agent`, `lantern-bridge`). Channel and revision are checked
-  against strict patterns.
-- `GET /v2/changes/{id}`, answered only for `refresh-snap` and `revert-snap` changes.
-
-The agent never installs, removes or configures any snap, and never touches snaps outside that
-allowlist. `internal/agent/snaps_test.go` covers the allowlist and input checks.
+The agent does not use `snapd-control`. Box updates are snapd's own auto-refresh.
 
 ## Layout
 
 ```
 cmd/lantern-agent/   main
-internal/agent/      networking, setup portal, socket API, snapd, migration, reset
+internal/agent/      networking, setup portal, socket API, migration, reset
 internal/identity/   the box key and device ID
 snap/snapcraft.yaml  the snap (strict, core24)
 snap/hooks/          configure, post-refresh
